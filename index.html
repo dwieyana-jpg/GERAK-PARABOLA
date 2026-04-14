@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerak Parabola</title>
+
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: white;
+  text-align: center;
+  margin: 0;
+}
+
+.container {
+  max-width: 900px;
+  margin: auto;
+  padding: 10px;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+input {
+  width: 65px;
+  padding: 5px;
+  border-radius: 8px;
+  border: none;
+  text-align: center;
+}
+
+button {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: none;
+  background: #38bdf8;
+  color: black;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+canvas {
+  background: #020617;
+  border-radius: 10px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.info {
+  margin-top: 10px;
+  text-align: left;
+  font-size: 14px;
+}
+
+.watermark {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  opacity: 0.2;
+  font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h2>🚀 Simulasi Gerak Parabola<h2>
+
+<div class="controls">
+  v₀ <input type="number" id="v0" value="30">
+  θ <input type="number" id="angle" value="45">
+  g <input type="number" id="g" value="9.8">
+
+  <button onclick="start()">▶ Mulai</button>
+  <button onclick="togglePause()">⏸ Pause</button>
+  <button onclick="toggleSlow()">🐢 Slow</button>
+  <button onclick="reset()">🔄 Reset</button>
+</div>
+
+<canvas id="canvas" height="400"></canvas>
+
+<div class="info" id="info"></div>
+<div class="watermark">© 2026 Dwi Yono, S.Pd</div>
+
+</div>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = canvas.offsetWidth;
+
+let t = 0;
+let dt = 0.05;
+let anim;
+let path = [];
+
+let v0, angle, g;
+let vx, vy0;
+
+let isPaused = false;
+let slowMode = false;
+
+function start() {
+  cancelAnimationFrame(anim);
+
+  v0 = parseFloat(v0Input.value);
+  angle = parseFloat(angleInput.value) * Math.PI / 180;
+  g = parseFloat(gInput.value);
+
+  vx = v0 * Math.cos(angle);
+  vy0 = v0 * Math.sin(angle);
+
+  t = 0;
+  path = [];
+  isPaused = false;
+
+  animate();
+}
+
+function togglePause() {
+  isPaused = !isPaused;
+}
+
+function toggleSlow() {
+  slowMode = !slowMode;
+}
+
+function reset() {
+  cancelAnimationFrame(anim);
+  path = [];
+  t = 0;
+  draw();
+  info.innerHTML = "";
+}
+
+function animate() {
+  if (!isPaused) {
+    let speedFactor = slowMode ? 0.3 : 1;
+
+    let x = vx * t;
+    let y = vy0 * t - 0.5 * g * t * t;
+
+    if (y >= 0) {
+      path.push({x, y, t});
+      t += dt * speedFactor;
+    } else {
+      showInfo();
+      return;
+    }
+  }
+
+  draw();
+  anim = requestAnimationFrame(animate);
+}
+
+function drawArrow(x1, y1, x2, y2, color, label) {
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  let angle = Math.atan2(y2 - y1, x2 - x1);
+  let head = 8;
+
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - head * Math.cos(angle - Math.PI/6), y2 - head * Math.sin(angle - Math.PI/6));
+  ctx.lineTo(x2 - head * Math.cos(angle + Math.PI/6), y2 - head * Math.sin(angle + Math.PI/6));
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillText(label, x2 + 5, y2 - 5);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  let scale = 5;
+  let ox = 50;
+  let oy = canvas.height - 50;
+
+  // sumbu
+  ctx.strokeStyle = "white";
+  ctx.beginPath();
+  ctx.moveTo(0, oy);
+  ctx.lineTo(canvas.width, oy);
+  ctx.moveTo(ox, 0);
+  ctx.lineTo(ox, canvas.height);
+  ctx.stroke();
+
+  // lintasan
+  ctx.strokeStyle = "#38bdf8";
+  ctx.beginPath();
+  path.forEach((p, i) => {
+    let px = ox + p.x * scale;
+    let py = oy - p.y * scale;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.stroke();
+
+  if (path.length > 0) {
+    let p = path[path.length - 1];
+
+    let px = ox + p.x * scale;
+    let py = oy - p.y * scale;
+
+    // bola
+    ctx.fillStyle = "red";
+    ctx.beginPath();
+    ctx.arc(px, py, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // garis putus-putus
+    ctx.setLineDash([5,5]);
+    ctx.strokeStyle = "gray";
+
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(px, oy);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(ox, py);
+    ctx.stroke();
+
+    ctx.setLineDash([]);
+
+    // vektor
+    let vy = vy0 - g * p.t;
+    let vScale = 2;
+
+    drawArrow(px, py, px + vx * vScale, py, "yellow", "vx");
+    drawArrow(px, py, px, py - vy * vScale, "lime", "vy");
+    drawArrow(px, py, px + vx * vScale, py - vy * vScale, "red", "v");
+
+    // label posisi
+    ctx.fillStyle = "white";
+    ctx.fillText(`x=${p.x.toFixed(1)}`, px, oy + 15);
+    ctx.fillText(`y=${p.y.toFixed(1)}`, 5, py);
+  }
+}
+
+function showInfo() {
+  let T = (2 * vy0) / g;
+  let H = (vy0 * vy0) / (2 * g);
+  let R = vx * T;
+
+  info.innerHTML = `
+  ⏱ Waktu Total: ${T.toFixed(2)} s <br>
+  📏 Jangkauan: ${R.toFixed(2)} m <br>
+  ⛰ Tinggi Maksimum: ${H.toFixed(2)} m
+  `;
+}
+
+// ambil input
+const v0Input = document.getElementById("v0");
+const angleInput = document.getElementById("angle");
+const gInput = document.getElementById("g");
+const info = document.getElementById("info");
+
+draw();
+</script>
+
+</body>
+</html>
