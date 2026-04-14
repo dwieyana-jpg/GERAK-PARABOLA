@@ -29,6 +29,14 @@ h2 { text-align: center; }
   gap: 8px;
 }
 
+/* LABEL BARU */
+.controls label {
+  font-size: 12px;
+  display: block;
+  margin-bottom: 3px;
+  text-align: center;
+}
+
 .controls input {
   width: 100%;
   padding: 8px;
@@ -50,6 +58,11 @@ button {
   border: none;
   background: #38bdf8;
   font-weight: bold;
+  cursor: pointer;
+}
+
+button:active {
+  transform: scale(0.95);
 }
 
 canvas {
@@ -84,10 +97,20 @@ canvas {
 
 <h2>🚀 Gerak Parabola PRO MAX</h2>
 
+<!-- INPUT + LABEL -->
 <div class="controls">
-  <input type="number" id="v0" value="30">
-  <input type="number" id="angle" value="45">
-  <input type="number" id="g" value="9.8">
+  <div>
+    <label>kec awal (m/s)</label>
+    <input type="number" id="v0" value="30">
+  </div>
+  <div>
+    <label>sudut elevasi (°)</label>
+    <input type="number" id="angle" value="45">
+  </div>
+  <div>
+    <label>perc gravitasi (m/s²)</label>
+    <input type="number" id="g" value="9.8">
+  </div>
 </div>
 
 <div class="buttons">
@@ -236,7 +259,7 @@ function draw(){
 
     ctx.setLineDash([]);
 
-    // === VEKTOR KECEPATAN ===
+    // vektor
     let vy = vy0 - g*p.t;
     let vScale = 1.5;
 
@@ -244,7 +267,7 @@ function draw(){
     drawArrow(px,py, px, py-vy*vScale, "lime","vy");
     drawArrow(px,py, px+vx*vScale, py-vy*vScale, "red","v");
 
-    // === NILAI DINAMIS ===
+    // nilai dinamis
     ctx.fillStyle="white";
     ctx.font="11px Arial";
     ctx.fillText(`(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`, px+5, py-5);
